@@ -233,8 +233,9 @@ static void zlog_fini_inner(void)
         return;
     }
 
-    if (zlog_env_conf->log_consumer.en) {
+    if (zlog_env_conf->log_consumer.en && process_data.logc) {
         log_consumer_destroy(process_data.logc);
+        process_data.logc = NULL;
     }
 
     /* pthread_key_delete(zlog_thread_key); */
@@ -314,6 +315,16 @@ static int zlog_init_inner_from_string(const char *config_string)
     if (!zlog_env_records) {
         zc_error("zlog_record_table_new fail");
         goto err;
+    }
+
+    if (zlog_env_conf->log_consumer.en) {
+        struct logc_create_arg arg = { .conf = zlog_env_conf };
+        struct log_consumer *logc = log_consumer_create(&arg);
+        if (!logc) {
+            zc_error("log_consumer_create fail");
+            goto err;
+        }
+        process_data.logc = logc;
     }
 
     return 0;
